@@ -1,4 +1,4 @@
-// WRECKSMITH-style news-image entry for news-image-20261129 (Node 22,
+// news-image-20261129 v2 entry (Node 22,
 // standard library only). The image is drawn by build_entry.py and
 // shipped beside this file as entry.png; this program copies it to
 // /output/entry.png, deterministically, with no network.
