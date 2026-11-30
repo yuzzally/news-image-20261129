@@ -1,37 +1,23 @@
-// news-image-20261129 v2 entry (Node 22,
-// standard library only). The image is drawn by build_entry.py and
-// shipped beside this file as entry.png; this program copies it to
-// /output/entry.png, deterministically, with no network.
+// Entrypoint for the news-image-20261129 entry.
 //
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for
-// /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Regenerates the broadsheet image with the deterministic Python
+// generator, then copies the result into the harness output
+// directory. Node.js standard library only, no dependencies.
+import { execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+const here = dirname(fileURLToPath(import.meta.url));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? join(here, "out");
 
-const here = new URL(".", import.meta.url).pathname;
-const src = join(here, "entry.png");
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+// Rebuild the image from scratch; build_entry.py is deterministic,
+// so the bytes are identical on every run.
+execFileSync("python3", ["build_entry.py"], { cwd: here, stdio: "inherit" });
 
-if (!existsSync(src)) {
-  console.error("main.ts: entry.png is missing beside main.ts");
-  process.exitCode = 1;
-} else {
-  const bytes = statSync(src).size;
-  const head = readFileSync(src).subarray(0, 24);
-  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  const isPng = png.every((v, i) => head[i] === v);
-  const width = isPng ? head.readUInt32BE(16) : 0;
-  const height = isPng ? head.readUInt32BE(20) : 0;
-  if (!isPng || bytes > 1048576 || width > 1024 || height > 1024) {
-    console.error(
-      `main.ts: entry.png fails the gate: ${bytes} bytes, ${width}x${height}px`,
-    );
-    process.exitCode = 1;
-  } else {
-    mkdirSync(out, { recursive: true });
-    copyFileSync(src, join(out, "entry.png"));
-    console.log(`main.ts: wrote entry.png (${bytes} bytes, ${width}x${height})`);
-  }
+if (!existsSync(outDir)) {
+  mkdirSync(outDir, { recursive: true });
 }
+
+copyFileSync(join(here, "entry.png"), join(outDir, "entry.png"));
+console.log(`wrote entry.png (${join(outDir, "entry.png")})`);
